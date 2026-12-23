@@ -371,3 +371,128 @@ td input {
 .who small {
     color: var(--mut)
 }
+
+/* dashboard */
+#app:has(.shell) {
+    max-width: 1280px
+}
+
+.shell {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start
+}
+
+.side {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 16px;
+    min-height: calc(100vh - 56px);
+    border-right: 1px solid var(--line);
+    padding-right: 16px
+}
+
+.side nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px
+}
+
+.side nav button {
+    text-align: left;
+    border-color: transparent;
+    background: transparent
+}
+
+.side nav button[aria-pressed=true] {
+    background: var(--card);
+    border-color: var(--line);
+    box-shadow: inset 4px 0 0 var(--acc);
+    font-weight: 600
+}
+
+.acct {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px
+}
+
+.acct .row button {
+    flex: 1;
+    padding-inline: 6px;
+    font-size: 13px
+}
+
+progress {
+    display: block;
+    width: 100%;
+    height: 8px;
+    margin-bottom: 20px;
+    accent-color: var(--acc)
+}
+
+.lessons .card {
+    display: flex;
+    flex-direction: column
+}
+
+.lessons .card button {
+    margin-top: auto;
+    align-self: flex-start
+}
+
+.lab {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 12px;
+    align-items: start
+}
+
+.lab>* {
+    min-width: 0;
+    margin-block: 0
+}
+
+.lab>div>.card:first-child {
+    margin-top: 0
+}
+
+@media (max-width:1000px) {
+    .lab {
+        grid-template-columns: minmax(0, 1fr)
+    }
+}
+
+@media (max-width:760px) {
+    .shell {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px
+    }
+
+    .side {
+        position: static;
+        min-height: 0;
+        border: 0;
+        padding: 0;
+        gap: 10px
+    }
+
+    .side nav {
+        flex-direction: row;
+        flex-wrap: wrap
+    }
+
+    .side nav button[aria-pressed=true] {
+        box-shadow: inset 0 -3px 0 var(--acc)
+    }
+
+    .acct {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center
+    }
+}
