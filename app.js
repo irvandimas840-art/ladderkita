@@ -59,32 +59,44 @@ function grade(p, k) {
   if (q.timer) { run(1, 0, 2.5); if (s.Q1) return false; run(1, 0, 1); if (!s.Q1) return false; run(0, 0, 0); if (s.Q1) return false; run(1, 0, 1); return !s.Q1 }
   return [[0, 0], [1, 0], [0, 1], [1, 1], [0, 0]].every(([a, b]) => { run(a, b, 0); return Object.entries(q.f({ I0: !!a, I1: !!b })).every(([o, v]) => s[o] === !!v) });
 }
-function mnemonic() {
-  return prog.map(r => {
-    const br = r.br.filter(b => b.length), L = [];
-    br.forEach((b, i) => { b.forEach((c, j) => { let op = j ? 'AND' : i && b.length === 1 ? 'OR' : 'LD'; L.push(op + (c.nc ? ' NOT' : '') + ' ' + c.a) }); if (i && b.length > 1) L.push('OR LD') });
-    r.tail.forEach((c, j) => L.push((br.length || j ? 'AND' : 'LD') + (c.nc ? ' NOT' : '') + ' ' + c.a));
-    if (L.length) L.push(r.out === 'T0' ? 'TIM T0 3s' : 'OUT ' + r.out); return L.join('\n')
-  }).filter(Boolean).join('\n') || t('(belum ada program)', '(no program yet)');
+/* alamat gaya Omron */
+const OM = { I0: '0.00', I1: '0.01', Q0: '100.00', Q1: '100.01', T0: 'T0000' };
+const PRE = { I0: 'I: ', I1: 'I: ', Q0: 'Q: ', Q1: 'Q: ', T0: '' };
+function rungCode(r) {
+  const br = r.br.filter(b => b.length), L = [], x = c => (c.nc ? 'NOT' : '') + ' ' + OM[c.a];
+  br.forEach((b, i) => { const single = b.length === 1; b.forEach((c, j) => L.push((j ? 'AND' : i && single ? 'OR' : 'LD') + x(c))); if (i && !single) L.push('OR LD') });
+  r.tail.forEach((c, j) => L.push((br.length || j ? 'AND' : 'LD') + x(c)));
+  if (L.length) L.push(r.out === 'T0' ? 'TIM 0000 #30' : 'OUT ' + OM[r.out]);
+  return L;
 }
+function mnemonic() { const L = prog.flatMap(rungCode); return L.length ? L.concat('END(001)').join('\n') : t('(belum ada program)', '(no program yet)') }
 const ADDR = ['I0', 'I1', 'Q0', 'Q1', 'T0'];
 let pick = { a: 'I0', nc: false };
 const NAME = a => ({ I0: 'I0', I1: 'I1', Q0: t('Q0 motor', 'Q0 motor'), Q1: t('Q1 lampu', 'Q1 lamp'), T0: 'T0 3s' }[a]);
 function openLab(k) { sc = k; prog = [blank()]; if (SC[k].timer) prog = [blank(), blank()]; st = fresh(); inp = { I0: false, I1: false }; page = 'lab'; render() }
-const ct = (c, r, b, j) => `<button class="ct" data-del="${r},${b},${j}" data-c="${c.a},${+c.nc}" title="${t('Klik untuk hapus', 'Click to remove')}">${c.nc ? '─|/|─' : '─| |─'}<br>${c.a}</button>`;
+const sym = a => SC[sc].push && a[0] === 'I' ? (a === 'I0' ? 'Start' : 'Stop') : a === 'Q0' ? 'Motor' : a === 'Q1' ? t('Lampu', 'Lamp') : a;
+const ct = (c, r, b, j) => `<button class="el ct${c.nc ? ' nc' : ''}" data-del="${r},${b},${j}" data-c="${c.a},${+c.nc}" title="${t('Klik untuk hapus', 'Click to remove')}"><span>${PRE[c.a]}${OM[c.a]}</span><i></i><small>${sym(c.a)}</small></button>`;
+const slot = (r, b) => `<button class="slot" data-add="${r},${b}" title="${t('Pasang kontak di sini', 'Place contact here')}" aria-label="${t('Pasang kontak', 'Place contact')}">+</button>`;
+const outSel = (r, i) => `<select data-out="${i}" aria-label="Output">${['Q0', 'Q1', 'T0'].map(o => `<option value="${o}" ${o === r.out ? 'selected' : ''}>${o === 'T0' ? 'TIM 0000' : OM[o] + ' ' + sym(o)}</option>`).join('')}</select>`;
 function ladderHTML() {
-  return prog.map((r, i) => `<div class="rung">
- <div class="br">${r.br.map((b, j) => `<div>${b.map((c, k) => ct(c, i, j, k)).join('')}<button data-add="${i},${j}">+</button></div>`).join('')}
- <div><button data-branch="${i}">+ ${t('cabang (OR)', 'branch (OR)')}</button></div></div>
- ${r.tail.map((c, k) => ct(c, i, 't', k)).join('')}<button data-add="${i},t" title="${t('Seri setelah cabang', 'In series after branches')}">+ ${t('seri', 'series')}</button>
- <span class="wire"></span><select data-out="${i}" class="coil" aria-label="Output">${['Q0', 'Q1', 'T0'].map(o => `<option value="${o}" ${o === r.out ? 'selected' : ''}>( ${NAME(o)} )</option>`).join('')}</select></div>`).join('');
+  let step = 0;
+  const rungs = prog.map((r, i) => {
+    const at = step; step += rungCode(r).length;
+    return `<div class="rg"><div class="gut">${i}<small>${at}</small></div><div class="body"><div class="line">
+  <div class="or${r.br.length > 1 ? ' many' : ''}">${r.br.map((b, j) => `<div class="ln">${b.map((c, k) => ct(c, i, j, k)).join('')}${slot(i, j)}${!b.length && r.br.length > 1 ? `<button class="x" data-delbr="${i},${j}" title="${t('Hapus cabang', 'Remove branch')}">×</button>` : ''}</div>`).join('')}</div>
+  <div class="ln tail">${r.tail.map((c, k) => ct(c, i, 't', k)).join('')}${slot(i, 't')}<span class="fill"></span>
+  <div class="out ${r.out === 'T0' ? 'tim' : 'coil'}">${r.out === 'T0' ? '<b>TIM</b><b>0000</b><b>#30</b>' : '<i></i>'}${outSel(r, i)}</div></div></div>
+  <div class="tools"><button data-branch="${i}">+ ${t('cabang OR (W)', 'OR branch (W)')}</button>${prog.length > 1 ? `<button data-delr="${i}">${t('Hapus rung', 'Delete rung')}</button>` : ''}</div></div></div>`
+  }).join('');
+  return `<div class="cx"><div class="head">[Program Name : LadderKita]<br>[Section Name : ${t(...SC[sc].t)}]</div>${rungs}
+ <div class="rg"><div class="gut">${prog.length}<small>${step}</small></div><div class="body"><div class="line"><div class="ln tail"><span class="fill"></span><div class="out tim"><b>END(001)</b></div></div></div></div></div></div>`;
 }
 function labHTML() {
   const q = SC[sc];
   return `<h2>${sc + 1}. ${t(...q.t)}</h2><p>${t(...q.d)}</p>
  <div class="lab"><div class="card"><div class="row"><b>${t('1. Pilih kontak', '1. Pick a contact')}</b>${ADDR.map(a => `<button data-pick="${a}" aria-pressed="${pick.a === a}">${a}</button>`).join('')}
  <button data-nc="0" aria-pressed="${!pick.nc}">NO</button><button data-nc="1" aria-pressed="${pick.nc}">NC</button></div>
- <p>${t('2. Tekan + untuk memasang. Tekan kontak untuk menghapusnya.', '2. Press + to place it. Press a contact to remove it.')}</p>
+ <p>${t('2. Tekan + pada garis untuk memasang, tekan kontak untuk menghapus. Keyboard: C = NO, / = NC, W = cabang.', '2. Press + on a wire to place it, press a contact to remove it. Keys: C = NO, / = NC, W = branch.')}</p>
  <div class="scroll">${ladderHTML()}</div>
  <div class="row" style="margin-top:10px"><button data-act="rung">+ ${t('Baris', 'Rung')}</button><button data-act="clear">${t('Ulangi', 'Reset')}</button><button data-act="sol">${t('Lihat jawaban', 'Show answer')}</button><button class="p" data-act="check">${t('Cek jawaban', 'Check answer')}</button></div>
  <div id="msg" class="msg" role="status"></div></div>
@@ -238,6 +250,8 @@ app.addEventListener('click', e => {
   else if (d.add) { const [r, j] = d.add.split(','); (j === 't' ? prog[r].tail : prog[r].br[j]).push(C(pick.a, pick.nc)) }
   else if (d.del) { const [r, j, k] = d.del.split(','); const l = j === 't' ? prog[r].tail : prog[r].br[j]; l.splice(k, 1); if (j !== 't' && !l.length && prog[r].br.length > 1) prog[r].br.splice(j, 1) }
   else if (d.branch) prog[d.branch].br.push([]);
+  else if (d.delbr) { const [r, j] = d.delbr.split(','); prog[r].br.splice(j, 1) }
+  else if (d.delr) { prog.splice(d.delr, 1); st = fresh() }
   else if (d.term) tap(d.term);
   else if (d.act === 'rung') prog.push(blank());
   else if (d.act === 'clear') return openLab(sc);
@@ -258,6 +272,13 @@ app.addEventListener('click', e => {
 app.addEventListener('change', e => {
   if (e.target.dataset.out !== undefined) { prog[e.target.dataset.out].out = e.target.value; st = fresh(); render() }
   if (e.target.id === 'm-fc') { mb.fc = +e.target.value; mb.val = mb.fc === 3 ? 2 : 100; mbOut = ''; render() }
+});
+/* pintasan seperti CX: C = NO, / = NC, W = cabang di rung terakhir */
+document.addEventListener('keydown', e => {
+  if (page !== 'lab' || !user || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT/.test(e.target.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'c') pick.nc = false; else if (k === '/') pick.nc = true; else if (k === 'w') prog[prog.length - 1].br.push([]); else return;
+  e.preventDefault(); render();
 });
 /* inputs: momentary for start/stop, toggle otherwise */
 const press = (e, v) => { const b = e.target.closest && e.target.closest('[data-in]'); if (b && SC[sc].push) { inp[b.dataset.in] = v; return true } };
