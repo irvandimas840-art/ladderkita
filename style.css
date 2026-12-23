@@ -899,3 +899,125 @@ main>.lab {
 .cx .tools button {
     padding: 3px 8px
 }
+
+/* lab industri */
+.between {
+    justify-content: space-between
+}
+
+.hero-lab {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-top: 0
+}
+
+.ready {
+    min-width: 220px
+}
+
+.ready b {
+    display: block;
+    font: 700 2.4rem var(--h)
+}
+
+.mods {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: 12px
+}
+
+.mod {
+    margin: 0;
+    border-left: 4px solid var(--c);
+    display: flex;
+    flex-direction: column;
+    gap: 8px
+}
+
+.mod small {
+    color: var(--mut);
+    font-family: var(--m)
+}
+
+.mod p {
+    flex: 1
+}
+
+.mod progress {
+    margin: 0
+}
+
+.task {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--line)
+}
+
+.back {
+    align-self: flex-start;
+    margin-bottom: 10px
+}
+
+.slide {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 10px
+}
+
+.slide input[type=range] {
+    flex: 1;
+    min-width: 140px
+}
+
+.slide input[type=number] {
+    width: 110px
+}
+
+.trend {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--line)
+}
+
+.lcd {
+    font: 500 2.6rem var(--m);
+    background: #a7c4a0;
+    color: #10200f;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: right
+}
+
+.alarm {
+    display: block;
+    width: 100%;
+    text-align: left;
+    margin-top: 6px
+}
+
+.panel {
+    position: relative;
+    width: 800px;
+    height: 390px
+}
+
+.panel svg {
+    position: absolute;
+    inset: 0;
+    margin-top: 0
+}
+
+.panel button {
+    position: absolute;
+    width: 90px;
+    height: 36px;
+    padding: 0;
+    font: 12px var(--m)
+}

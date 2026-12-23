@@ -133,8 +133,7 @@ function send() {
   else { mb.regs[ad] = val; res = req.slice(); rl = ['ID', 'FC', 'Addr Hi', 'Lo', 'Data Hi', 'Lo']; note = t('Register ditulis. Balasannya sama dengan request.', 'Register written. The reply echoes the request.') }
   mbOut = `<h3>Request</h3>${frame([...req, ...crc(req)], ['ID', 'FC', 'Addr Hi', 'Lo', fc === 3 ? 'Qty Hi' : 'Data Hi', 'Lo', 'CRC', 'CRC'])}<h3 style="margin-top:12px">Response</h3>${frame([...res, ...crc(res)], [...rl, ...Array(res.length - rl.length).fill(''), 'CRC', 'CRC'])}<p class="msg ${bad ? 'no' : 'ok'}">${note}</p>`;
 }
-const mbHTML = () => `<h2>Lab Modbus RTU</h2><p>${t('Coba: baca 2 holding register mulai alamat 0 dari Slave ID 1. Lalu coba alamat 9 dan lihat errornya.', 'Try it: read 2 holding registers from address 0 on Slave ID 1. Then try address 9 and see the error.')}</p>
- <div class="card row"><label>Slave ID <input id="m-id" type="number" min="1" max="247" value="${mb.id}" style="width:80px"></label>
+const mbHTML = () => `<div class="card row"><label>Slave ID <input id="m-id" type="number" min="1" max="247" value="${mb.id}" style="width:80px"></label>
  <label>Function <select id="m-fc"><option value="3" ${mb.fc === 3 ? 'selected' : ''}>03 ${t('Baca', 'Read')}</option><option value="6" ${mb.fc === 6 ? 'selected' : ''}>06 ${t('Tulis', 'Write')}</option></select></label>
  <label>${t('Alamat', 'Address')} <input id="m-ad" type="number" min="0" max="65535" value="${mb.ad}" style="width:90px"></label>
  <label>${mb.fc === 3 ? t('Jumlah', 'Quantity') : t('Nilai', 'Value')} <input id="m-val" type="number" min="0" max="65535" value="${mb.val}" style="width:90px"></label>
@@ -154,9 +153,18 @@ function tap(x) {
   else { if (!wired.includes(w)) wired.push(w); wmsg = `<span class="ok">${t('Benar', 'Correct')}: ${sel} → ${x}</span>` }
   sel = null;
 }
-const wireHTML = () => `<h2>${t('Latihan wiring', 'Wiring practice')}</h2><p>${t('Sambungkan tombol Start dan Stop ke input PLC, lalu output Q0 ke koil relay. Contoh ini memakai input sinking (COM ke 0V) dan output PNP. Tekan dua terminal untuk menarik kabel.', 'Wire the Start and Stop buttons to the PLC inputs, then output Q0 to the relay coil. This example uses sinking inputs (COM to 0V) and a PNP output. Press two terminals to run a wire.')}</p>
- <div class="card"><div class="row">${TERM.map(x => `<button data-term="${x}" aria-pressed="${sel === x}">${x}</button>`).join('')}</div><p class="msg" role="status">${wmsg}</p></div>
- <div class="card"><h3>${wired.length} / ${WIRES.length} ${t('kabel', 'wires')}</h3>${wired.map(w => `<div>✓ ${w[0]} — ${w[1]}</div>`).join('')}${wired.length === WIRES.length ? `<p class="msg ok">${t('Selesai, rangkaian sudah benar!', 'Done, the circuit is correct!')}</p>` : ''}<button data-act="unwire">${t('Ulangi', 'Reset')}</button></div>`;
+const POS = { '+24V': [20, 20], '0V': [20, 340], 'Start 1': [180, 60], 'Start 2': [180, 120], 'Stop 1': [180, 200], 'Stop 2': [180, 260], 'PLC I0': [380, 90], 'PLC I1': [380, 230], 'PLC COM': [380, 310], 'PLC Q0': [540, 150], 'Relay A1': [700, 120], 'Relay A2': [700, 240] };
+function wireHTML() {
+  if (wired.length === WIRES.length) pass('wiring0');
+  const xy = x => [POS[x][0] + 45, POS[x][1] + 18];
+  const box = (x, y, w, h, n) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="var(--line)" stroke-width="2"/><text x="${x + w / 2}" y="${y - 6}" text-anchor="middle" fill="var(--mut)" font-size="13">${n}</text>`;
+  return `<p>${t('Sambungkan tombol Start dan Stop ke input PLC, lalu output Q0 ke koil relay. Input sinking (COM ke 0V), output PNP. Tekan dua terminal untuk menarik kabel.', 'Wire Start and Stop to the PLC inputs, then output Q0 to the relay coil. Sinking inputs (COM to 0V), PNP output. Press two terminals to run a wire.')}</p>
+ <div class="card scroll"><div class="panel"><svg viewBox="0 0 800 390" width="800" height="390">${box(170, 45, 110, 120, 'Start (NO)')}${box(170, 188, 110, 120, 'Stop (NO)')}${box(370, 60, 270, 295, 'PLC')}${box(690, 105, 110, 180, 'Relay')}
+ ${wired.map(w => { const [a, b] = xy(w[0]), [c, e] = xy(w[1]), m = (a + c) / 2; return `<path d="M${a} ${b}C${m} ${b} ${m} ${e} ${c} ${e}" fill="none" stroke="${w[0] === '0V' || w[1] === '0V' ? '#2563eb' : w[0] === '+24V' ? '#dc2626' : 'var(--on)'}" stroke-width="3"/>` }).join('')}</svg>
+ ${TERM.map(x => `<button data-term="${x}" aria-pressed="${sel === x}" style="left:${POS[x][0]}px;top:${POS[x][1]}px">${x}</button>`).join('')}</div></div>
+ <p class="msg" role="status">${wmsg}</p><div class="row"><b>${wired.length} / ${WIRES.length} ${t('kabel', 'wires')}</b><button data-act="unwire">${t('Ulangi', 'Reset')}</button></div>
+ ${wired.length === WIRES.length ? `<p class="msg ok">${t('Selesai, rangkaian sudah benar!', 'Done, the circuit is correct!')}</p>` : ''}`;
+}
 
 /* ---------- components ---------- */
 const COMP = [['PLC', ['Otak kontrol: membaca input, menjalankan program, menggerakkan output.', 'The controller: reads inputs, runs the program, drives outputs.']],
@@ -205,7 +213,7 @@ async function run(fn) {
   say(t('Memproses...', 'Working...'));
   try { await fn() } catch (e) { say(t('Gagal: ', 'Failed: ') + e.code) }
 }
-function enter(u) { user = u ? { id: u.uid, name: u.displayName || u.email.split('@')[0], email: u.email } : null; if (user) { loadDone(); note = '' } page = 'home'; render() }
+function enter(u) { user = u ? { id: u.uid, name: u.displayName || u.email.split('@')[0], email: u.email } : null; if (user) { loadDone(); labLoad(); note = '' } page = 'home'; render() }
 function emailLink() {
   const em = $('#em').value.trim();
   if (!em || !$('#em').checkValidity()) return say(t('Isi email dulu.', 'Enter your email first.'));
@@ -225,13 +233,13 @@ function render() {
   document.documentElement.lang = lang === 'id' ? 'id' : 'en-US';
   if (!lang) return langScreen();
   if (!user) return view === 'login' ? loginScreen() : landing();
-  const nav = [['home', t('Latihan', 'Lessons')], ['modbus', 'Modbus'], ['wiring', 'Wiring'], ['comp', t('Komponen', 'Components')]];
+  const nav = [['home', t('Latihan', 'Lessons')], ['hub', t('Lab Industri', 'Industrial Lab')], ['comp', t('Komponen', 'Components')]];
   let body = '';
   if (page === 'home') body = `<h1 id="hi"></h1><p>${done.length} / ${SC.length} ${t('latihan ladder selesai.', 'ladder lessons done.')}</p><progress max="${SC.length}" value="${done.length}" aria-label="${t('Progres', 'Progress')}"></progress><div class="grid lessons">${SC.map((q, i) => `<div class="card"><h3>${i + 1}. ${t(...q.t)} ${done.includes(i) ? '<span class="ok">✓</span>' : ''}</h3><p>${t(...q.d)}</p>${art(q)}<button class="p" data-open="${i}">${t('Mulai', 'Start')}</button></div>`).join('')}</div>`;
-  else if (page === 'lab') body = labHTML(); else if (page === 'modbus') body = mbHTML(); else if (page === 'wiring') body = wireHTML();
+  else if (page === 'lab') body = labHTML(); else if (VIEWS[page]) body = VIEWS[page](); else if (page === 'modbus') body = head('modbus') + mbHTML() + modbusTasks(); else if (page === 'wiring') body = head('wiring') + wireHTML();
   else body = `<h2>${t('Komponen dasar', 'Basic components')}</h2><div class="grid">${COMP.map(([n, d, en]) => `<div class="card"><h3>${lang === 'en' && en ? en : n}</h3><p>${t(...d)}</p></div>`).join('')}</div>`;
   app.innerHTML = `<div class="shell"><aside class="side"><span class="brand">LadderKita</span>
- <nav>${nav.map(([k, n]) => `<button data-page="${k}" aria-pressed="${page === k || (k === 'home' && page === 'lab')}">${n}</button>`).join('')}</nav>
+ <nav>${nav.map(([k, n]) => `<button data-page="${k}" aria-pressed="${page === k || (k === 'home' && page === 'lab') || (k === 'hub' && LABS.some(l => l.id === page))}">${n}</button>`).join('')}</nav>
  <div class="acct">${langBtns()}<span class="who"><b id="who-n"></b><small id="who-e"></small></span><button data-act="out">${t('Keluar', 'Log out')}</button></div></aside>
  <main>${body}</main></div>`;
   $('#who-n').textContent = user.name; $('#who-e').textContent = user.email;
@@ -260,7 +268,7 @@ app.addEventListener('click', e => {
     const ok = grade(prog, sc); if (ok && !done.includes(sc)) { done.push(sc); store.set('done:' + user.id, JSON.stringify(done)) }
     $('#msg').innerHTML = ok ? `<p class="ok">${t('Benar! Programmu bekerja.', 'Correct! Your program works.')}</p>${sc < SC.length - 1 ? `<button class="p" data-open="${sc + 1}">${t('Latihan berikutnya', 'Next lesson')}</button>` : ''}` : `<p class="no">${t('Belum tepat. Coba tombolnya dan baca lagi soalnya.', 'Not yet. Try the buttons and reread the task.')}</p>`; return
   }
-  else if (d.act === 'send') { const n = (i, max) => Math.min(max, Math.max(0, Math.trunc(+$(i).value) || 0)); mb.id = n('#m-id', 247); mb.ad = n('#m-ad', 65535); mb.val = n('#m-val', 65535); send() }
+  else if (d.act === 'send') { const n = (i, max) => Math.min(max, Math.max(0, Math.trunc(+$(i).value) || 0)); mb.id = n('#m-id', 247); mb.ad = n('#m-ad', 65535); mb.val = n('#m-val', 65535); mb.last = { ...mb }; send() }
   else if (d.act === 'unwire') { wired = []; sel = null; wmsg = '' }
   else if (d.act === 'out') { if (auth) auth.signOut(); user = null; view = 'landing' }
   else if (d.act === 'go-login') view = 'login';
