@@ -4,6 +4,9 @@ let lang = store.get('lang') || '', user = null, page = 'home', view = 'landing'
 let done = [];
 function loadDone() { try { done = JSON.parse(store.get('done:' + user.id)) || [] } catch (e) { done = [] } }
 const t = (id, en) => lang === 'id' ? id : en;
+let theme = store.get('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.dataset.theme = theme;
+const themeLabel = () => theme === 'dark' ? (lang === 'en' ? '☀ Light theme' : '☀ Tema terang') : (lang === 'en' ? '☾ Dark theme' : '☾ Tema gelap');
 const C = (a, nc = false) => ({ a, nc });
 
 /* ---------- ladder ---------- */
@@ -79,18 +82,18 @@ function ladderHTML() {
 function labHTML() {
   const q = SC[sc];
   return `<h2>${sc + 1}. ${t(...q.t)}</h2><p>${t(...q.d)}</p>
- <div class="card"><div class="row"><b>${t('1. Pilih kontak', '1. Pick a contact')}</b>${ADDR.map(a => `<button data-pick="${a}" aria-pressed="${pick.a === a}">${a}</button>`).join('')}
+ <div class="lab"><div class="card"><div class="row"><b>${t('1. Pilih kontak', '1. Pick a contact')}</b>${ADDR.map(a => `<button data-pick="${a}" aria-pressed="${pick.a === a}">${a}</button>`).join('')}
  <button data-nc="0" aria-pressed="${!pick.nc}">NO</button><button data-nc="1" aria-pressed="${pick.nc}">NC</button></div>
  <p>${t('2. Tekan + untuk memasang. Tekan kontak untuk menghapusnya.', '2. Press + to place it. Press a contact to remove it.')}</p>
  <div class="scroll">${ladderHTML()}</div>
  <div class="row" style="margin-top:10px"><button data-act="rung">+ ${t('Baris', 'Rung')}</button><button data-act="clear">${t('Ulangi', 'Reset')}</button><button data-act="sol">${t('Lihat jawaban', 'Show answer')}</button><button class="p" data-act="check">${t('Cek jawaban', 'Check answer')}</button></div>
  <div id="msg" class="msg" role="status"></div></div>
- <div class="card stage">
+ <div><div class="card stage">
  <div class="row">${['I0', 'I1'].map(a => `<button class="push" data-in="${a}">${a}<br>${q.push ? (a === 'I0' ? 'Start' : 'Stop') : t('saklar', 'switch')}</button>`).join('')}</div>
  <div><svg id="fan" class="fan" viewBox="0 0 90 90" aria-label="Motor"><circle cx="45" cy="45" r="42" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><path d="M45 45C30 30 35 8 45 8s12 22 0 37"/><path d="M45 45C65 40 82 54 77 64S55 65 45 45"/><path d="M45 45C40 65 18 73 13 64s13-24 32-19"/></g></svg><div>Motor Q0</div></div>
  <div><div id="lamp" class="lamp"></div><div>${t('Lampu', 'Lamp')} Q1</div></div>
  <div style="font-family:var(--m)">T0<br><span id="tm">0.0</span> / 3.0 s</div></div>
- <div class="card"><h3>Mnemonic</h3><div class="scroll"><pre>${mnemonic()}</pre></div></div>`;
+ <div class="card"><h3>Mnemonic</h3><div class="scroll"><pre>${mnemonic()}</pre></div></div></div></div>`;
 }
 setInterval(() => {
   if (page !== 'lab' || !$('#fan')) return;
@@ -153,7 +156,7 @@ const COMP = [['PLC', ['Otak kontrol: membaca input, menjalankan program, mengge
 ['Sensor proximity', ['Mendeteksi benda logam tanpa sentuhan (tipe induktif).', 'Detects metal without contact (inductive type).'], 'Proximity sensor']];
 
 /* ---------- shell ---------- */
-const langBtns = () => `<div class="row" role="group" aria-label="Language"><button data-lang="id" aria-pressed="${lang === 'id'}">Indonesia</button><button data-lang="en" aria-pressed="${lang === 'en'}">English (US)</button></div>`;
+const langBtns = () => `<div class="row" role="group" aria-label="Language"><button data-lang="id" aria-pressed="${lang === 'id'}">Indonesia</button><button data-lang="en" aria-pressed="${lang === 'en'}">English (US)</button><button class="theme" data-act="theme">${themeLabel()}</button></div>`;
 /* ---------- akun ---------- */
 const auth = window.firebase && firebaseConfig.apiKey ? (firebase.initializeApp(firebaseConfig), firebase.auth()) : null;
 function langScreen() { app.innerHTML = `<div class="login"><h1>LadderKita</h1><div class="card"><p>Pilih bahasa / Choose a language</p>${langBtns()}</div></div>` }
@@ -201,16 +204,24 @@ function emailLink() {
   });
 }
 
+/* gambar kecil di kartu: motor atau lampu */
+const art = q => `<svg class="art" viewBox="0 0 90 90" aria-hidden="true">${q.sol.some(r => r.out === 'Q1')
+  ? '<path d="M45 12a22 22 0 0 1 12 40c-3 3-4 6-4 9H37c0-3-1-6-4-9a22 22 0 0 1 12-40zM37 68h16M39 75h12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>'
+  : '<circle cx="45" cy="45" r="34" fill="none" stroke="currentColor" stroke-width="3"/><path d="M30 58V32l15 18 15-18v26" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>'}</svg>`;
+
 function render() {
   document.documentElement.lang = lang === 'id' ? 'id' : 'en-US';
   if (!lang) return langScreen();
   if (!user) return view === 'login' ? loginScreen() : landing();
   const nav = [['home', t('Latihan', 'Lessons')], ['modbus', 'Modbus'], ['wiring', 'Wiring'], ['comp', t('Komponen', 'Components')]];
   let body = '';
-  if (page === 'home') body = `<h1 id="hi"></h1><p>${done.length} / ${SC.length} ${t('latihan ladder selesai. Mulai dari nomor 1.', 'ladder lessons done. Start with number 1.')}</p><div class="grid">${SC.map((q, i) => `<div class="card"><h3>${i + 1}. ${t(...q.t)} ${done.includes(i) ? '<span class="ok">✓</span>' : ''}</h3><p>${t(...q.d)}</p><button class="p" data-open="${i}">${t('Mulai', 'Start')}</button></div>`).join('')}</div>`;
+  if (page === 'home') body = `<h1 id="hi"></h1><p>${done.length} / ${SC.length} ${t('latihan ladder selesai.', 'ladder lessons done.')}</p><progress max="${SC.length}" value="${done.length}" aria-label="${t('Progres', 'Progress')}"></progress><div class="grid lessons">${SC.map((q, i) => `<div class="card"><h3>${i + 1}. ${t(...q.t)} ${done.includes(i) ? '<span class="ok">✓</span>' : ''}</h3><p>${t(...q.d)}</p>${art(q)}<button class="p" data-open="${i}">${t('Mulai', 'Start')}</button></div>`).join('')}</div>`;
   else if (page === 'lab') body = labHTML(); else if (page === 'modbus') body = mbHTML(); else if (page === 'wiring') body = wireHTML();
   else body = `<h2>${t('Komponen dasar', 'Basic components')}</h2><div class="grid">${COMP.map(([n, d, en]) => `<div class="card"><h3>${lang === 'en' && en ? en : n}</h3><p>${t(...d)}</p></div>`).join('')}</div>`;
-  app.innerHTML = `<header class="row"><span class="brand">LadderKita</span>${langBtns()}<span class="who"><b id="who-n"></b><small id="who-e"></small></span><button data-act="out">${t('Keluar', 'Log out')}</button></header><nav class="row" style="margin-block:12px">${nav.map(([k, n]) => `<button data-page="${k}" aria-pressed="${page === k || (k === 'home' && page === 'lab')}">${n}</button>`).join('')}</nav>${body}`;
+  app.innerHTML = `<div class="shell"><aside class="side"><span class="brand">LadderKita</span>
+ <nav>${nav.map(([k, n]) => `<button data-page="${k}" aria-pressed="${page === k || (k === 'home' && page === 'lab')}">${n}</button>`).join('')}</nav>
+ <div class="acct">${langBtns()}<span class="who"><b id="who-n"></b><small id="who-e"></small></span><button data-act="out">${t('Keluar', 'Log out')}</button></div></aside>
+ <main>${body}</main></div>`;
   $('#who-n').textContent = user.name; $('#who-e').textContent = user.email;
   if ($('#hi')) $('#hi').textContent = t('Halo, ', 'Hello, ') + user.name;
 }
@@ -219,6 +230,7 @@ app.addEventListener('click', e => {
   if (d.lang) { lang = d.lang; store.set('lang', lang); mbOut = ''; wmsg = ''; note = ''; return render() }
   if (d.act === 'google') return run(() => auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()));
   if (d.act === 'link') return emailLink();
+  if (d.act === 'theme') { theme = theme === 'dark' ? 'light' : 'dark'; store.set('theme', theme); document.documentElement.dataset.theme = theme; b.textContent = themeLabel(); return }
   if (d.page) page = d.page;
   else if (d.open) return openLab(+d.open);
   else if (d.pick) pick.a = d.pick;

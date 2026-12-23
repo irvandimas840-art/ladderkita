@@ -496,3 +496,153 @@ progress {
         align-items: center
     }
 }
+
+/* isi penuh layar */
+:root {
+    color-scheme: light
+}
+
+#app:has(.shell) {
+    max-width: none;
+    padding-block: 0;
+    padding-inline: 20px
+}
+
+.shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+    align-items: stretch
+}
+
+.side {
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    align-self: start;
+    padding-block: 20px;
+    overflow-y: auto
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-block: 20px
+}
+
+main>* {
+    flex-shrink: 0
+}
+
+.acct .row .theme {
+    flex-basis: 100%
+}
+
+progress {
+    appearance: none;
+    border: 0;
+    background: var(--line);
+    border-radius: 4px;
+    overflow: hidden
+}
+
+progress::-webkit-progress-bar {
+    background: var(--line)
+}
+
+progress::-webkit-progress-value {
+    background: var(--acc)
+}
+
+progress::-moz-progress-bar {
+    background: var(--acc)
+}
+
+.lessons {
+    flex: 1 0 auto;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr
+}
+
+.lessons .card {
+    padding: 24px
+}
+
+.lessons h3 {
+    font-size: 1.35rem
+}
+
+.lessons p {
+    font-size: 1.05rem
+}
+
+main>.lab {
+    flex: 1 0 auto;
+    align-items: stretch
+}
+
+.lab>.card {
+    display: flex;
+    flex-direction: column
+}
+
+.lab>.card>.scroll {
+    flex: 1
+}
+
+.lab>div:last-child {
+    display: flex;
+    flex-direction: column
+}
+
+.lab .stage {
+    flex: 1;
+    margin-top: 0
+}
+
+@media (max-width:1000px) {
+    .lessons {
+        grid-template-columns: repeat(2, minmax(0, 1fr))
+    }
+}
+
+@media (max-width:760px) {
+    #app:has(.shell) {
+        padding: 12px 16px
+    }
+
+    .shell {
+        min-height: 0
+    }
+
+    .side {
+        height: auto;
+        padding: 0;
+        overflow: visible
+    }
+
+    main {
+        padding: 0
+    }
+
+    .lessons {
+        grid-template-columns: minmax(0, 1fr);
+        grid-auto-rows: auto
+    }
+
+    .acct .row .theme {
+        flex-basis: auto
+    }
+}
+
+.art {
+    flex: 1;
+    width: 100%;
+    min-height: 70px;
+    max-height: 150px;
+    margin: auto 0;
+    padding-block: 8px;
+    color: var(--acc);
+    opacity: .55
+}
