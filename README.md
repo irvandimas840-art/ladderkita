@@ -11,4 +11,4 @@ Buka `index.html` di browser, atau pakai ekstensi Live Server di VS Code.
 
 Menambah soal: edit array `SC` di `app.js`.
 
-Catatan: login hanya nama panggilan, progres tersimpan di browser.
+Login memakai Firebase Authentication (isi `firebase-config.js`). Progres tersimpan di browser per akun.
